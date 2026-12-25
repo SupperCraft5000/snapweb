@@ -5,6 +5,28 @@
 Web client for [Snapcast](https://github.com/snapcast/snapcast), for phones and
 desktops, in English and German, light and dark.
 
+> This is an unofficial fork of [snapcast/snapweb](https://github.com/snapcast/snapweb)
+> with a new interface. It is offered to the original project in
+> [pull request 169](https://github.com/snapcast/snapweb/pull/169).
+> Please do not report problems with this version to the original project.
+
+## Install
+
+Download `snapweb-<version>.tar.gz` from the
+[Releases](https://github.com/SupperCraft5000/snapweb/releases) to your snapserver host, then:
+
+```bash
+tar -xzf snapweb-*.tar.gz
+cd snapweb-*/
+sudo sh install.sh
+```
+
+The script copies the files to `/usr/local/share/snapweb-fork`, changes `doc_root`
+in `/etc/snapserver.conf` and restarts snapserver, which **stops running music for
+a moment**. The interface of your package is left alone; `sudo sh install.sh remove`
+brings it back. For Docker or other systems, unpack the zip archive and point
+`[http] doc_root` to it.
+
 ## Features
 
 - Rooms with source, title, playback and volume, for one speaker or the whole group
@@ -56,7 +78,7 @@ them again, run the simulated server twice (`PORT=1781` with `--auth`) and
    `http://<snapserver host>:1780`
 1. Enjoy :)
 
-Prebuilt versions can be downloaded as zip archive or debian package in [Releases](https://github.com/snapcast/snapweb/releases).
+Prebuilt versions of this fork are in [Releases](https://github.com/SupperCraft5000/snapweb/releases).
 
 ## Setup as WebApp
 
