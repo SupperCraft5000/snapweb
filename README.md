@@ -8,7 +8,7 @@ desktops, in English and German, light and dark.
 > This is an unofficial fork of [snapcast/snapweb](https://github.com/snapcast/snapweb)
 > with a new interface. It is offered to the original project in
 > [pull request 169](https://github.com/snapcast/snapweb/pull/169).
-> Please do not report problems with this version to the original project.
+> Please report problems with this version [here](https://github.com/SupperCraft5000/snapweb/issues), not to the original project.
 
 ## Install
 
