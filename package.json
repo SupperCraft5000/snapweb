@@ -1,7 +1,7 @@
 {
   "name": "snapweb",
   "private": true,
-  "version": "0.10.0-fork.1",
+  "version": "0.10.0-fork.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
