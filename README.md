@@ -27,6 +27,8 @@ a moment**. The interface of your package is left alone; `sudo sh install.sh rem
 brings it back. For Docker or other systems, unpack the zip archive and point
 `[http] doc_root` to it.
 
+[Website](https://suppercraft5000.github.io/snapweb/) · [Webseite auf Deutsch](https://suppercraft5000.github.io/snapweb/de.html)
+
 ## Features
 
 - Rooms with source, title, playback and volume, for one speaker or the whole group

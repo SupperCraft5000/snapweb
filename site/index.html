@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Snapweb fork for Snapcast</title>
+<meta name="description" content="Unofficial fork of Snapweb with a new interface: control the speakers of your Snapcast server from phone and desktop.">
+<meta name="theme-color" content="#0b0b17">
+<meta property="og:title" content="Snapweb, unofficial fork">
+<meta property="og:description" content="A new interface for Snapcast, for phones and desktops.">
+<meta property="og:image" content="https://suppercraft5000.github.io/snapweb/img/hero.jpg">
+<link rel="icon" href="logo.svg">
+<link rel="alternate" hreflang="de" href="de.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#top"><img src="logo.svg" alt="">Snapweb</a>
+  <a class="opt" href="#features">Features</a>
+  <a href="#install">Install</a>
+  <a href="https://github.com/SupperCraft5000/snapweb">GitHub</a>
+  <a href="de.html" lang="de" hreflang="de">Deutsch</a>
+</header>
+<main id="top">
+  <section class="band hero">
+    <div>
+      <h1>All your Snapcast speakers on one page</h1>
+      <p>Snapweb runs in the browser of your phone and desktop. This unofficial fork gives it a new interface, in English and German, light and dark.</p>
+      <div class="row">
+        <a class="button go" href="https://github.com/SupperCraft5000/snapweb/releases">Download</a>
+        <a class="button" href="#install">How to install</a>
+      </div>
+      <p>Pre-release. You need a <a href="https://github.com/snapcast/snapcast">Snapcast</a> server of your own.</p>
+    </div>
+    <img class="shot" src="img/hero.jpg" width="1600" height="900" alt="Snapweb on three phones, with devices, rooms and settings">
+  </section>
+
+  <section class="band duo" id="features">
+    <img class="shot" src="img/rooms.jpg" width="1600" height="900" loading="lazy" alt="The rooms on a desktop and a phone">
+    <div>
+      <h2>Every room at a glance</h2>
+      <ul>
+        <li>See what is playing, and choose the source</li>
+        <li>Set the volume of one speaker, or of the whole group with its balance kept</li>
+        <li>Pause and skip, if the source supports it</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band duo flip">
+    <img class="shot" src="img/groups.jpg" width="1600" height="900" loading="lazy" alt="Editing a group, and the details of a speaker with its latency">
+    <div>
+      <h2>Group, name and fine-tune</h2>
+      <ul>
+        <li>Pick the speakers that play in sync, and give the group a name</li>
+        <li>Adjust the latency in steps from 1 to 100 ms, audible right away</li>
+        <li>Rename and delete devices, with a few seconds to undo</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band duo">
+    <img class="shot" src="img/login.jpg" width="1600" height="900" loading="lazy" alt="Sign-in and settings">
+    <div>
+      <h2>Listen in the browser, sign in if you like</h2>
+      <ul>
+        <li>Your phone or desktop becomes a speaker. Autoplay is an option and off by default</li>
+        <li>Works with a password, if you turn on <code>[authorization]</code> in snapserver</li>
+      </ul>
+      <p>With a password, all snapclients and other apps have to sign in, too. Those that can’t stay silent.</p>
+    </div>
+  </section>
+
+  <section class="teal" id="install">
+    <div class="band">
+      <h2>Install it on your snapserver</h2>
+      <div class="cols">
+        <div>
+          <h3>With the script</h3>
+          <p>Download <code>snapweb-&lt;version&gt;.tar.gz</code> from the <a href="https://github.com/SupperCraft5000/snapweb/releases">releases</a> into a new, empty folder on the server, then:</p>
+          <pre tabindex="0"><code>tar -xzf snapweb-*.tar.gz
+cd snapweb-*/
+sudo sh install.sh</code></pre>
+          <p>Then open <code>http://&lt;your server&gt;:1780</code>. The script changes <code>doc_root</code> in <code>/etc/snapserver.conf</code> and restarts snapserver, which interrupts running music.</p>
+        </div>
+        <div>
+          <h3>Docker and other systems</h3>
+          <p>Unpack the zip archive and point <code>doc_root</code> to it, then restart snapserver:</p>
+          <pre tabindex="0"><code>[http]
+doc_root = /path/to/snapweb</code></pre>
+          <h3>Back to the old interface</h3>
+          <pre tabindex="0"><code>sudo sh install.sh remove</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <h2>Good to know</h2>
+    <div class="cols">
+      <div><h3>Still a pre-release</h3><p>Tried with snapserver 0.35. Real iPhones and Android phones are not tested yet.</p></div>
+      <div><h3>Offered to the original</h3><p>The new interface is offered to the original project in <a href="https://github.com/snapcast/snapweb/pull/169">pull request 169</a>.</p></div>
+      <div><h3>Found a problem?</h3><p>Please <a href="https://github.com/SupperCraft5000/snapweb/issues">report it here</a>, not to the original project. More details are in the <a href="https://github.com/SupperCraft5000/snapweb/blob/eigener-release/doc/ui.md">guide</a>.</p></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>Unofficial fork of <a href="https://github.com/snapcast/snapweb">Snapweb</a> by Johannes Pohl (badaix) and contributors, with work by xn101de and Felipe Trost. License: <a href="https://github.com/SupperCraft5000/snapweb/blob/eigener-release/LICENSE">GPL-3.0</a>.</p>
+  <p>The pictures show the real interface with sample data. Made with help from Claude.</p>
+</footer>
+</body>
+</html>
