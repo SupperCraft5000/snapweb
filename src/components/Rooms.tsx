@@ -89,7 +89,7 @@ function ClientVolume({ client }: { client: Snapcast.Client }) {
       <MuteButton muted={muted} label={L('Stumm: ', 'Mute: ') + name} onClick={() => set(volume, !muted)} />
       <label className="mid">
         <span className="line"><span>{name}</span><output>{client.connected ? percent(volume) : 'offline'}</output></span>
-        <Range min={0} max={100} value={volume} disabled={!client.connected} onSlide={value => set(value, false)} />
+        <Range min={0} max={100} value={volume} aria-label={name} disabled={!client.connected} onSlide={value => set(value, false)} />
       </label>
       <IconButton icon="more" label={L('Einstellungen: ', 'Settings: ') + name} onClick={() => openDialog({ type: 'client', id: client.id })} />
     </div>);
@@ -117,7 +117,7 @@ function GroupVolume({ group, clients }: { group: Snapcast.Group, clients: Snapc
       <MuteButton muted={group.muted} label={L('Alle stummschalten', 'Mute all')} onClick={() => { control.muteGroup(group.id, !group.muted); refresh(); }} />
       <label className="mid">
         <span className="line"><span>{L('Alle zusammen', 'All together')}</span><output>{percent(average)}</output></span>
-        <Range min={0} max={100} value={average} onSlide={slide} onCommit={() => { start.current = null; }} />
+        <Range min={0} max={100} value={average} aria-label={L('Alle zusammen', 'All together')} onSlide={slide} onCommit={() => { start.current = null; }} />
       </label>
       <span />
     </div>);
