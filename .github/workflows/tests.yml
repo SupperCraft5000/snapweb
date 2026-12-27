@@ -14,8 +14,20 @@ concurrency:
 
 jobs:
   tests:
+    name: ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the runner has Chrome installed
+          - browser: chrome
+            container: ''
+          # comes with WebKit, the engine of Safari. Same version as @playwright/test in package.json
+          - browser: iphone
+            container: mcr.microsoft.com/playwright:v1.66.1-noble
+    container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,13 +37,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      - name: Install the engine of Safari
-        run: npx playwright install --with-deps webkit
-      - run: npm test
+      - run: npm test -- --project=${{ matrix.browser }}
       - name: Keep the report of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report
           retention-days: 14
