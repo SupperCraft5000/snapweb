@@ -26,9 +26,8 @@ export default tseslint.config(
 
       // Manually added rules
 
-      "no-unused-vars": ["error", {
-        argsIgnorePattern: "^_",
-      }],
+      // reports enum members, the rule below is the one for TypeScript
+      "no-unused-vars": "off",
 
       "@typescript-eslint/no-unused-vars": ["error", {
         argsIgnorePattern: "^_",

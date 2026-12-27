@@ -1,7 +1,7 @@
 // Simulated snapserver with sample data, to work on Snapweb without a real one.
 //   node dev/mock-server.mjs [--auth]      then: VITE_APP_SNAPSERVER_HOST=127.0.0.1:1780 npm run dev
 // With --auth it wants the user "family" with the password "tür".
-// GET /log returns the requests received so far, without the login.
+// GET /log returns the requests received so far, without the login, GET /players the number of listeners.
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -123,6 +123,7 @@ function onStream(socket) {
   let id, timer;
   socket.on('close', () => {
     clearInterval(timer);
+    players.delete(id);
     if (id && findClient(id)) { findClient(id).connected = false; broadcast('Client.OnDisconnect', { id, client: findClient(id) }); }
   });
   readFrames(socket, data => {
@@ -161,10 +162,10 @@ function onStream(socket) {
   });
 }
 
-const http = createServer((req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.end(req.url === '/log' ? JSON.stringify(log) : 'Snapserver mock'); });
+const http = createServer((req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.end(req.url === '/log' ? JSON.stringify(log) : req.url === '/players' ? String(players.size) : 'Snapserver mock'); });
 http.on('upgrade', (req, socket) => {
   const accept = createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   (req.url === '/stream' ? onStream : onControl)(socket);
 });
-http.listen(PORT, '127.0.0.1', () => console.log(`Snapserver mock on 127.0.0.1:${PORT}, authorization ${AUTH ? 'on' : 'off'}`));
+http.listen(PORT, '127.0.0.1', () => console.log(`Snapserver mock on 127.0.0.1:${http.address().port}, authorization ${AUTH ? 'on' : 'off'}`));

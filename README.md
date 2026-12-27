@@ -68,6 +68,12 @@ them again, run the simulated server twice (`PORT=1781` with `--auth`) and
 `npm run dev -- --host 127.0.0.1 --port 5199`, then
 `node dev/pictures.mjs <path to Chrome or Edge>`.
 
+### Tests
+
+`npm run build`, then `npm test`. The tests open the built page in the installed Chrome
+and use a simulated snapserver, so they need neither speakers nor a server. On GitHub they
+run for every push, there also with WebKit, the engine of Safari, in the size of an iPhone.
+
 ## Build for production
 
 1. Install dependencies: `npm ci`
