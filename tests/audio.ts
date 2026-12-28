@@ -12,11 +12,45 @@ export const meter = (page: Page) => page.addInitScript(() => {
     }
     return connect.call(this, target, ...rest);
   };
-  (window as any).peak = () => Math.max(0, ...[...analysers.values()].filter(a => a.context.state === 'running').map(a => {
-    const samples = new Float32Array(a.fftSize);
-    a.getFloatTimeDomainData(samples);
-    return Math.max(...samples);
-  }));
+  const running = () => [...analysers.values()].filter(a => a.context.state === 'running');
+  const samples = (a: AnalyserNode) => {
+    const data = new Float32Array(a.fftSize);
+    a.getFloatTimeDomainData(data);
+    return data;
+  };
+  (window as any).peak = () => Math.max(0, ...running().map(a => Math.max(...samples(a))));
+  (window as any).lowest = () => Math.min(0, ...running().map(a => Math.min(...samples(a))));
+  (window as any).pitch = () => {
+    const [a] = running();
+    if (!a)
+      return 0;
+    a.fftSize = 16384;
+    const levels = new Float32Array(a.frequencyBinCount);
+    a.getFloatFrequencyData(levels);
+    return levels.indexOf(Math.max(...levels)) * a.context.sampleRate / a.fftSize;
+  };
+  (window as any).contexts = () => [...analysers.keys()].filter(context => context.state !== 'closed').length;
+
+  const workers = new Set<Worker>();
+  window.Worker = class extends Worker {
+    constructor(...args: ConstructorParameters<typeof Worker>) {
+      super(...args);
+      workers.add(this);
+    }
+    terminate() {
+      workers.delete(this);
+      super.terminate();
+    }
+  };
+  (window as any).workers = () => workers.size;
 });
 
-export const peak = (page: Page): Promise<number> => page.evaluate(() => (window as any).peak());
+const measure = (name: string) => (page: Page): Promise<number> => page.evaluate(name => (window as any)[name](), name);
+export const peak = measure('peak');
+export const lowest = measure('lowest');
+/// frequency of the loudest tone in Hz
+export const pitch = measure('pitch');
+/// number of audio contexts that are not closed
+export const contexts = measure('contexts');
+/// number of running decoders
+export const workers = measure('workers');
