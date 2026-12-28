@@ -7,7 +7,7 @@ updates:
     day: saturday
     time: "10:00"
   open-pull-requests-limit: 10
-  target-branch: develop
+  target-branch: eigener-release
   versioning-strategy: increase
   groups:
     npm-version-updates:
@@ -21,4 +21,4 @@ updates:
     day: saturday
     time: "10:00"
   open-pull-requests-limit: 10
-  target-branch: develop
+  target-branch: eigener-release

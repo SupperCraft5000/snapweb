@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Problem with the original Snapweb
+    url: https://github.com/snapcast/snapweb/issues
+    about: For everything that is not specific to this fork

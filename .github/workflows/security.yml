@@ -1,0 +1,54 @@
+# Searches the code for security problems. The results are only visible for maintainers.
+name: Security
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - eigener-release
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    name: Only readable files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The check itself is taken from the target branch, so that a pull request cannot change it
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.base_ref || github.sha }}
+          path: trusted
+      - uses: actions/checkout@v7
+        with:
+          path: code
+      - name: Reject everything except text and images
+        run: python3 -I trusted/.github/check_files.py code
+
+  codeql:
+    # Nothing else is checked if a file was rejected
+    needs: files
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: ${{ matrix.language }}

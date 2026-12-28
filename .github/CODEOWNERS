@@ -1,0 +1,15 @@
+# Changes of these files need the approval of the owner, see MAINTAINERS.md
+/.github/                     @SupperCraft5000
+/packaging/                   @SupperCraft5000
+/debian/                      @SupperCraft5000
+/Makefile                     @SupperCraft5000
+/package.json                 @SupperCraft5000
+/package-lock.json            @SupperCraft5000
+/vite.config.ts               @SupperCraft5000
+/src/components/Login.tsx     @SupperCraft5000
+/src/config.ts                @SupperCraft5000
+/src/snapcontrol.ts           @SupperCraft5000
+/src/snapstream.ts            @SupperCraft5000
+/MAINTAINERS.md               @SupperCraft5000
+/doc/maintainers.de.md        @SupperCraft5000
+/SECURITY.md                  @SupperCraft5000

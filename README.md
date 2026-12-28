@@ -95,13 +95,17 @@ On Android open `http://<snapserver host>:1780` in Chrome and select in the menu
 
 ## Contributing
 
-Since my time and my web development skills are limited, pull requests are
-highly appreciated. Please check the list of
-[open issues](https://github.com/snapcast/snapweb/issues).\
-Branch from the `develop` branch and ensure it is up to date with the current
-`develop` branch before submitting your pull request.
+Help is welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). This fork depends on one person
+at the moment, so we are looking for [maintainers and testers](MAINTAINERS.md)
+([Deutsch](doc/maintainers.de.md)). Please report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
-High prio issues:
+## Contributors
 
-- Missing opus support [#8](https://github.com/snapcast/snapweb/issues/8)
-- Missing Vorbis support [#14](https://github.com/snapcast/snapweb/issues/14)
+This fork does not collect donations. If you like Snapcast, you can support Johannes Pohl,
+the developer of the original project, via [PayPal](https://www.paypal.me/badaix).
+
+Thank you to everyone whose work is part of this fork:
+
+- **Original project:** [Johannes Pohl](https://github.com/badaix) and [all contributors of Snapweb](https://github.com/snapcast/snapweb/graphs/contributors)
+- **Code:** [xn101de](https://github.com/xn101de) ([PR 166](https://github.com/snapcast/snapweb/pull/166)), [FelipeTrost](https://github.com/FelipeTrost) ([PR 130](https://github.com/snapcast/snapweb/pull/130), [PR 131](https://github.com/snapcast/snapweb/pull/131))
+- **Ideas:** [W-Floyd](https://github.com/W-Floyd) ([PR 160](https://github.com/snapcast/snapweb/pull/160)), [bethesque](https://github.com/bethesque) ([PR 163](https://github.com/snapcast/snapweb/pull/163)), [acfischer42](https://github.com/acfischer42) ([PR 168](https://github.com/snapcast/snapweb/pull/168))
