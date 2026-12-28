@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 
 const PORT = Number(process.env.PORT ?? 1780), AUTH = process.argv.includes('--auth');
 const LOGIN = Buffer.from('family:tür').toString('base64');
-const RATE = 48000, CHUNK_MS = 20, BUFFER_MS = 1000;
+const CHUNK_MS = 20, BUFFER_MS = 1000;
 const log = [];
 
 const client = (id, name, percent, extra = {}) => ({
@@ -44,7 +44,7 @@ const methods = {
   'Client.SetName': ({ id, name }) => { findClient(id).config.name = name; return { result: { name }, notify: ['Client.OnNameChanged', { id, name }] }; },
   'Group.SetName': ({ id, name }) => { findGroup(id).name = name; return { result: { name }, notify: ['Group.OnNameChanged', { id, name }] }; },
   'Group.SetMute': ({ id, mute }) => { findGroup(id).muted = mute; return { result: { mute }, notify: ['Group.OnMute', { id, mute }] }; },
-  'Group.SetStream': ({ id, stream_id }) => { findGroup(id).stream_id = stream_id; return { result: { stream_id }, notify: ['Group.OnStreamChanged', { id, stream_id }] }; },
+  'Group.SetStream': ({ id, stream_id }) => { findGroup(id).stream_id = stream_id; findGroup(id).clients.forEach(c => codecHeader(c.id)); return { result: { stream_id }, notify: ['Group.OnStreamChanged', { id, stream_id }] }; },
   'Group.SetClients': ({ id, clients: ids }) => {
     const target = findGroup(id), wanted = ids.map(findClient);
     for (const c of target.clients.filter(c => !ids.includes(c.id))) state.groups.push(group('n' + nextGroup++, '', target.stream_id, [c]));
@@ -106,7 +106,33 @@ function onControl(socket) {
   });
 }
 
-/* ---- audio: a quiet 440 Hz tone as PCM ---- */
+/* ---- audio: a quiet 440 Hz tone, its peaks are 0.1 and -0.05 to notice swapped polarity ---- */
+const PCM = { name: 'pcm', rate: 48000 }, FLAC = { name: 'flac', rate: 44100 };
+const codecOf = id => state.groups.find(g => g.clients.some(c => c.id === id)).stream_id === 'default' ? FLAC : PCM;
+const tone = (sample, rate) => { const x = 2 * Math.PI * 440 * sample / rate; return Math.round(3277 * (Math.cos(x) + Math.cos(2 * x) / 2) / 1.5); };
+const crc = (data, bits, poly) => { let c = 0; for (const byte of data) { c ^= byte << (bits - 8); for (let i = 0; i < 8; i++) c = (c & 1 << (bits - 1) ? c << 1 ^ poly : c << 1) & (1 << bits) - 1; } return c; };
+/// One FLAC frame with uncompressed 16 bit stereo samples
+function flacFrame(samples, number) {
+  // the frame number is coded like a character in UTF-8
+  const head = Buffer.from([0xff, 0xf8, 0x79, 0x18, ...Buffer.from(String.fromCodePoint(number % 0xd800)), samples.length - 1 >> 8, samples.length - 1 & 255]);
+  const channel = Buffer.alloc(1 + samples.length * 2);
+  channel[0] = 2;
+  samples.forEach((v, i) => channel.writeInt16BE(v, 1 + i * 2));
+  const data = Buffer.concat([head, Buffer.from([crc(head, 8, 0x07)]), channel, channel]), end = Buffer.alloc(2);
+  end.writeUInt16BE(crc(data, 16, 0x8005));
+  return Buffer.concat([data, end]);
+}
+function pcmFrame(samples) {
+  const data = Buffer.alloc(samples.length * 4);
+  samples.forEach((v, i) => { data.writeInt16LE(v, i * 4); data.writeInt16LE(v, i * 4 + 2); });
+  return data;
+}
+/// Sent at the start and whenever the source changes
+function codecHeader(id) {
+  const { name, rate } = codecOf(id), wav = Buffer.alloc(44);
+  wav.write('RIFF', 0); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22); wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36);
+  players.get(id)?.write(message(1, Buffer.concat([text(name), text(name === 'pcm' ? wav : 'fLaC')])));
+}
 const now = () => performance.now() + 5000;
 function message(type, body, refersTo = 0) {
   const head = Buffer.alloc(26), ms = now();
@@ -147,16 +173,13 @@ function onStream(socket) {
     players.set(id, socket);
     broadcast('Server.OnUpdate', { server: state });
     settings(id);
-    const wav = Buffer.alloc(44);
-    wav.write('RIFF', 0); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22); wav.writeUInt32LE(RATE, 24); wav.writeUInt32LE(RATE * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36);
-    socket.write(message(1, Buffer.concat([text('pcm'), text(wav)])));
-    let at = now(), sample = 0;
+    codecHeader(id);
+    let at = now(), sample = 0, number = 0;
     timer = setInterval(() => {
       for (; at < now(); at += CHUNK_MS) {
-        const frames = RATE * CHUNK_MS / 1000, body = Buffer.alloc(12 + frames * 4);
-        body.writeInt32LE(Math.floor(at / 1000), 0); body.writeInt32LE(Math.floor(at * 1000) % 1000000, 4); body.writeUInt32LE(frames * 4, 8);
-        for (let i = 0; i < frames; i++, sample++) { const v = Math.round(3277 * Math.sin(2 * Math.PI * 440 * sample / RATE)); body.writeInt16LE(v, 12 + i * 4); body.writeInt16LE(v, 14 + i * 4); }
-        socket.write(message(2, body));
+        const { name, rate } = codecOf(id), samples = Array.from({ length: rate * CHUNK_MS / 1000 }, () => tone(sample++, rate)), time = Buffer.alloc(8);
+        time.writeInt32LE(Math.floor(at / 1000), 0); time.writeInt32LE(Math.floor(at * 1000) % 1000000, 4);
+        socket.write(message(2, Buffer.concat([time, text(name === 'pcm' ? pcmFrame(samples) : flacFrame(samples, number++))])));
       }
     }, CHUNK_MS);
   });

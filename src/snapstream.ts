@@ -694,13 +694,22 @@ class WasmAudioDecoder extends Decoder {
     }
 
     free() {
-        if (this.decoder) {
-            // set boolean flag to prevent any new instances of this decoder from being created
-            this.decoderFreed = true
-            const decoder = this.decoder
-            // this needs to be called when we are done with this decoder so the WASM memory can be freed
-            decoder.ready.then(() => decoder.free());
+        // also stops a decoder that is still loading, see useDecoder
+        this.decoderFreed = true;
+        // this needs to be called when we are done with this decoder so the WASM memory can be freed
+        this.decoder?.free();
+        this.decoder = undefined;
+        this.decoderFunction = undefined;
+    }
+
+    /// Start using @p decoder, unless it was freed while it was loading
+    private useDecoder(decoder: NonNullable<WasmAudioDecoder['decoder']>, decode: NonNullable<WasmAudioDecoder['decoderFunction']>) {
+        if (this.decoderFreed) {
+            decoder.free();
+            return;
         }
+        this.decoder = decoder;
+        this.decoderFunction = decode;
     }
 
     private async useOpusDecoder(opusHeaderInfo: ArrayBuffer): Promise<void> {
@@ -730,8 +739,7 @@ class WasmAudioDecoder extends Decoder {
         })
         await decoder.ready;
 
-        this.decoder = decoder;
-        this.decoderFunction = (payload: ArrayBuffer) => (this.decoder as OpusDecoderWebWorker<OpusDecoderSampleRate>).decodeFrame(new Uint8Array(payload));
+        this.useDecoder(decoder, payload => decoder.decodeFrame(new Uint8Array(payload)));
     }
 
     private async useFlacDecoder(): Promise<void> {
@@ -741,8 +749,7 @@ class WasmAudioDecoder extends Decoder {
         const decoder = new FLACDecoderWebWorker();
         await decoder.ready;
 
-        this.decoder = decoder;
-        this.decoderFunction = (payload: ArrayBuffer) => (this.decoder as FLACDecoderWebWorker).decode(new Uint8Array(payload));
+        this.useDecoder(decoder, payload => decoder.decode(new Uint8Array(payload)));
     }
 
     private async useOggVorbisDecoder(setupPackets: ArrayBuffer): Promise<void> {
@@ -755,8 +762,7 @@ class WasmAudioDecoder extends Decoder {
         // load the ogg vorbis setup packets
         await decoder.decode(new Uint8Array(setupPackets))
 
-        this.decoder = decoder;
-        this.decoderFunction = (payload: ArrayBuffer) => (this.decoder as OggVorbisDecoderWebWorker).decode(new Uint8Array(payload));
+        this.useDecoder(decoder, payload => decoder.decode(new Uint8Array(payload)));
     }
 
     setHeader(buffer: ArrayBuffer) {
@@ -802,7 +808,7 @@ class WasmAudioDecoder extends Decoder {
 
             for (let i = 0; i < decoded.channelData[0].length; i++) {
                 for (let channel = 0; channel < this.sampleFormat.channels; channel++) {
-                    const sample = Math.max(-1, Math.min(1, decoded.channelData[channel][i])) * ((1 << (this.sampleFormat.bits - 1)) - 1);
+                    const sample = Math.max(-1, Math.min(1, decoded.channelData[channel][i])) * (2 ** (this.sampleFormat.bits - 1) - 1);
                     if (bytesPerSample === 4) {
                         view.setInt32((i * this.sampleFormat.channels + channel) * 4, sample, true);
                     } else {
@@ -897,18 +903,24 @@ class SnapStream {
         this.streamsocket.onerror = (ev) => { console.error('error:', ev); };
         this.streamsocket.onclose = () => {
             window.clearInterval(this.syncHandle);
+            this.stopAudio();
+            this.freeDecoder();
             console.info('connection lost, reconnecting in 1s');
             this.reconnectHandle = window.setTimeout(() => this.connect(), 1000);
         }
     }
 
     private setSampleFormat(sampleFormat: SampleFormat) {
+        const sameRate = this.sampleFormat?.rate === sampleFormat.rate;
         this.sampleFormat = sampleFormat;
 
         console.log("Sampleformat: " + this.sampleFormat.toString());
         if ((this.sampleFormat.channels !== 2) || (this.sampleFormat.bits < 16)) {
+            this.stopAudio();
             alert("Stream must be stereo with 16, 24 or 32 bit depth, actual format: " + this.sampleFormat.toString());
-        } else {
+        } else if (!this.stream || !sameRate) {
+            // otherwise the running playback goes on with the chunks of the new source
+            this.stopAudio();
             if (this.bufferDurationMs !== 0) {
                 this.bufferFrameCount = Math.floor(this.bufferDurationMs * this.sampleFormat.msRate());
             }
@@ -919,7 +931,7 @@ class SnapStream {
                     console.log("Stream samplerate != audio context samplerate (" + this.sampleFormat.rate + " != " + this.ctx.sampleRate.valueOf() + "), switching audio context to " + this.sampleFormat.rate + " Hz")
                     // we are not using webkitAudioContext, so it's safe to setup a new AudioContext with the new samplerate
                     // since this code is not triggered by direct user input, we cannt create a webkitAudioContext here
-                    this.stopAudio();
+                    this.closeAudioContext();
                     this.setupAudioContext();
                 }
             }
@@ -941,7 +953,7 @@ class SnapStream {
         if (type === 1) {
             const codec = new CodecMessage(msg.data);
             console.log("Codec: " + codec.codec);
-            this.decoder?.free();
+            this.freeDecoder();
             if (codec.codec == "pcm") {
                 this.decoder = new PcmDecoder();
                 this.decoder.setHeader(codec.payload);
@@ -964,16 +976,18 @@ class SnapStream {
             }
         } else if (type === 2) {
             const pcmChunk = new PcmChunkMessage(msg.data, this.sampleFormat as SampleFormat);
-            if (this.decoder) {
-                const decodedPromise = this.decoder.decode(pcmChunk);
+            const decoder = this.decoder;
+            if (decoder) {
+                const decodedPromise = decoder.decode(pcmChunk);
                 Promise.resolve(decodedPromise).then(decoded => {
-                    if (decoded) {
-                        if (this.sampleFormat == null) {
+                    // the source may have changed in the meantime
+                    if (decoded && decoder === this.decoder) {
+                        if (this.sampleFormat !== decoder.sampleFormat) {
                             // sample format for flac and vorbis are known after decoding starts
-                            this.setSampleFormat(this.decoder!.sampleFormat!);
+                            this.setSampleFormat(decoder.sampleFormat!);
                         }
 
-                        this.stream!.addChunk(decoded);
+                        this.stream?.addChunk(decoded);
                     }
                 }).catch(err => {
                     console.error("Error decoding chunk:", err);
@@ -1017,11 +1031,18 @@ class SnapStream {
         // console.log("prepareSource median: " + Math.round(this.median * 10) / 10);
     }
 
+    private freeDecoder() {
+        this.decoder?.free();
+        this.decoder = undefined;
+    }
+
+    /// Browsers keep the audio thread and its memory, until the context is closed
+    private closeAudioContext() {
+        this.ctx.close().catch(() => { /* already closed */ });
+    }
+
     private stopAudio() {
-        // if (this.ctx) {
-        //     this.ctx.close();
-        // }
-        this.ctx.suspend();
+        this.stream = undefined;
         while (this.audioBuffers.length > 0) {
             const buffer = this.audioBuffers.pop();
             buffer!.onended = () => { };
@@ -1036,7 +1057,9 @@ class SnapStream {
         window.clearInterval(this.syncHandle);
         window.clearTimeout(this.reconnectHandle);
         this.stopAudio();
-        this.decoder?.free();
+        this.closeAudioContext();
+        this.freeDecoder();
+        this.streamsocket.onmessage = null;
         if (this.streamsocket.readyState === WebSocket.OPEN || this.streamsocket.readyState === WebSocket.CONNECTING) {
             this.streamsocket.onclose = () => { };
             this.streamsocket.close();
